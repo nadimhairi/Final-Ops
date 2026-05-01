@@ -101,6 +101,7 @@ namespace StarterAssets
         private int _animIDJump;
         private int _animIDFreeFall;
         private int _animIDMotionSpeed;
+        private int _animIDCrouch;
 
 #if ENABLE_INPUT_SYSTEM 
         private PlayerInput _playerInput;
@@ -169,6 +170,7 @@ namespace StarterAssets
 
             JumpAndGravity();
             GroundedCheck();
+            CrouchAndSlide();
             Move();
         }
 
@@ -184,6 +186,7 @@ namespace StarterAssets
             _animIDJump = Animator.StringToHash("Jump");
             _animIDFreeFall = Animator.StringToHash("FreeFall");
             _animIDMotionSpeed = Animator.StringToHash("MotionSpeed");
+            _animIDCrouch = Animator.StringToHash("Crouch");
         }
 
         private void GroundedCheck()
@@ -262,13 +265,13 @@ namespace StarterAssets
             if (targetSpeed == SprintSpeed)
             {
                 _playerFollowCamera.GetComponent<Cinemachine.CinemachineVirtualCamera>().m_Lens.FieldOfView =
-                    Mathf.Lerp(_playerFollowCamera.GetComponent<Cinemachine.CinemachineVirtualCamera>().m_Lens.FieldOfView, 90,
+                    Mathf.Lerp(_playerFollowCamera.GetComponent<Cinemachine.CinemachineVirtualCamera>().m_Lens.FieldOfView, 40,
                         Time.deltaTime * SpeedChangeRate);
             }
             else
             {
                 _playerFollowCamera.GetComponent<Cinemachine.CinemachineVirtualCamera>().m_Lens.FieldOfView =
-                    Mathf.Lerp(_playerFollowCamera.GetComponent<Cinemachine.CinemachineVirtualCamera>().m_Lens.FieldOfView, 80,
+                    Mathf.Lerp(_playerFollowCamera.GetComponent<Cinemachine.CinemachineVirtualCamera>().m_Lens.FieldOfView, 30,
                         Time.deltaTime * SpeedChangeRate);
             }
 
@@ -372,6 +375,48 @@ namespace StarterAssets
             if (_verticalVelocity < _terminalVelocity)
             {
                 _verticalVelocity += Gravity * Time.deltaTime;
+            }
+        }
+
+        private void CrouchAndSlide()
+        {
+            if (Grounded)
+            {
+                if (_input.crouch)
+                {
+                    Debug.Log("Crouch input detected");
+                    // Crouch
+                    if (_hasAnimator)
+                    {
+                        Debug.Log("Crouching");
+                        _animator.SetBool(_animIDCrouch, true);
+                    }
+
+                    // Slide
+                    if (_input.move != Vector2.zero && _speed > MoveSpeed)
+                    {
+                        if (_hasAnimator)
+                        {
+                            Debug.Log("Sliding");
+                            _animator.SetBool(_animIDCrouch, false);
+                            _animator.SetBool(_animIDJump, false);
+                            _animator.SetBool(_animIDFreeFall, false);
+                            _animator.SetBool(_animIDMotionSpeed, true);
+                        }
+                    }
+                }
+                else
+                {
+                    if (_hasAnimator)
+                    {
+                        _animator.SetBool(_animIDCrouch, false);
+                    }
+                }
+            }
+            else
+            {
+                // if we are not grounded, do not crouch
+                _input.crouch = false;
             }
         }
 
